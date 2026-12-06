@@ -1,0 +1,14 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // 녹음 파일: 로그인한 사람이 자기 폴더에만 접근
+    match /users/{uid}/audio/{id} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      // 올리기·정보 수정: 500MB 미만만
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && request.resource.size < 500 * 1024 * 1024;
+      // 지우기: 크기 조건 없이 본인만
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

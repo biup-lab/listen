@@ -22,6 +22,7 @@ button{cursor:pointer}
 .rc .main:focus,.frow2:focus,.cat:focus{outline:none}
 :focus-visible{outline:2px solid var(--deep);outline-offset:2px}
 .wrap{max-width:720px;margin:0 auto;padding:0 18px 60px}
+.appver{margin:32px 0 0;text-align:center;font-size:11px;color:var(--faint);letter-spacing:.02em}
 .top{display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 .brand{font-size:22px;font-weight:800;letter-spacing:-.04em;display:flex;align-items:center;gap:8px}
 .bars{display:inline-flex;gap:2px;align-items:center;height:18px}.bars i{display:block;width:3px;border-radius:2px;background:var(--deep)}
@@ -247,6 +248,7 @@ details.raw summary::-webkit-details-marker{display:none}
 
   </div>
   <div id="results" hidden></div>
+  <p class="appver" id="appVer"></p>
 </div>
 <input type="file" id="file" multiple hidden>
 <section class="page drawer" id="pDrawer"><div class="dr-in">
@@ -266,6 +268,9 @@ details.raw summary::-webkit-details-marker{display:none}
 <div class="sheet" id="dlSheet" hidden><div class="sheet-in"><p class="sheet-t" id="dlName"></p><button class="opt" data-fmt="txt"><span class="ic">TXT</span>텍스트 파일 (.txt)</button><button class="opt" data-fmt="md"><span class="ic">MD</span>마크다운 파일 (.md)</button><button class="btn" id="dlCancel" style="width:100%;margin-top:12px">닫기</button></div></div>
 <div class="toast" id="toast"></div>
 <script>
+/* 화면 맨 아래에 작게 보이는 업데이트 번호: 날짜(월일)-그날 몇 번째. 고칠 때마다 올린다 */
+const APP_VER = "1206-1";
+document.getElementById('appVer').textContent = '리슨 · ' + APP_VER;
 
 /* ---------- storage ---------- */
 let DB;

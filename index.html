@@ -269,7 +269,7 @@ details.raw summary::-webkit-details-marker{display:none}
 <div class="toast" id="toast"></div>
 <script>
 /* 화면 맨 아래에 작게 보이는 업데이트 번호: 날짜(월일)-그날 몇 번째. 고칠 때마다 올린다 */
-const APP_VER = "1206-1";
+const APP_VER = "1218-1";
 document.getElementById('appVer').textContent = '리슨 · ' + APP_VER;
 
 /* ---------- storage ---------- */
@@ -536,7 +536,7 @@ async function srvRetry(r){
     cur.error=/object-not-found/.test(e?.code||'')?'원본 녹음이 저장소에 없습니다. 파일을 다시 올려주세요.':'서버에 다시 맡기지 못했습니다. ('+(e?.code||e?.message||'알 수 없는 오류')+')';
     await put('records',cur);await load()}
 }
-const retryRec=async r=>{if(srvMode()&&(r.srv||!r.segments.length))return srvRetry(r);r.status=r.segments.length?'sum':'wait';delete r.error;r.dev=DEVICE;await put('records',r);await load();runQueue()};
+const retryRec=async r=>{if(srvMode())return srvRetry(r);r.status=r.segments.length?'sum':'wait';delete r.error;r.dev=DEVICE;await put('records',r);await load();runQueue()};
 
 /* ---------- 전사 (Groq Whisper) ---------- */
 const GROQ_LIMIT=24*1024*1024;

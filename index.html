@@ -267,9 +267,10 @@ details.raw summary::-webkit-details-marker{display:none}
 <div class="selbar" id="selbar" hidden><button class="selx" id="selClear" aria-label="선택 해제">✕</button><span id="selN"></span><button class="seldl" id="selDl" aria-label="받기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
 <div class="sheet" id="dlSheet" hidden><div class="sheet-in"><p class="sheet-t" id="dlName"></p><button class="opt" data-fmt="txt"><span class="ic">TXT</span>텍스트 파일 (.txt)</button><button class="opt" data-fmt="md"><span class="ic">MD</span>마크다운 파일 (.md)</button><button class="btn" id="dlCancel" style="width:100%;margin-top:12px">닫기</button></div></div>
 <div class="toast" id="toast"></div>
+<script src="txt/split.js"></script>
 <script>
 /* 화면 맨 아래에 작게 보이는 업데이트 번호: 날짜(월일)-그날 몇 번째. 고칠 때마다 올린다 */
-const APP_VER = "1218-1";
+const APP_VER = "1226-1";
 document.getElementById('appVer').textContent = '리슨 · ' + APP_VER;
 
 /* ---------- storage ---------- */
@@ -415,7 +416,7 @@ for(const k in DEF) if(S[k]===undefined) S[k]=DEF[k];
 const hasKeys=()=>!!(S.groqKey&&S.claudeKey);
 function engine(){if(S.ai==='gemini')return'gemini';if(S.ai==='groq')return hasKeys()?'groq':null;return hasKeys()?'groq':'gemini'}
 /* 서버 처리: 로그인돼 있고 설정에서 끄지 않았으면 파일은 올리기만 하고 정리는 서버가 한다 */
-const srvMode=()=>!!(cloud.user&&S.srv!==0&&S.srv!=='0');
+const srvMode=()=>!!(cloud.user&&S.srv!==0&&S.srv!=='0'&&!S.groqKey);
 const saveSet=()=>{localStorage.setItem('listen-set',JSON.stringify(S));if(typeof cloud!=='undefined')cloud.meta('settings')};
 
 let RECS=[], Q="";
@@ -574,6 +575,81 @@ function cleanSegs(segs){
   return out;
 }
 
+/* ---------- 긴 녹음: 풀지 않고 10분 조각으로 잘라 Groq에 보낸다 (조각마다 저장, 안 된 조각만 다시) ---------- */
+function groqPart(blob,fname,prompt,onUp){
+  return new Promise((res,rej)=>{
+    const fd=new FormData();fd.append('file',blob,fname);fd.append('model','whisper-large-v3');fd.append('language','ko');
+    fd.append('response_format','verbose_json');fd.append('temperature','0');if(prompt)fd.append('prompt',prompt);
+    const x=new XMLHttpRequest();x.open('POST','https://api.groq.com/openai/v1/audio/transcriptions');x.setRequestHeader('Authorization','Bearer '+S.groqKey);x.timeout=300000;
+    x.upload.onprogress=e=>{if(e.lengthComputable)onUp(e.loaded/e.total*.7)};x.upload.onload=()=>onUp(.75);
+    x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText)}catch{}
+      if(x.status>=200&&x.status<300&&j)return res(j);
+      const m=String((j&&j.error&&(j.error.message||j.error.code))||x.responseText.slice(0,200)||'');
+      const ra=/^retry-after:\s*([\d.]+)/im.exec(x.getAllResponseHeaders()||'');
+      rej({status:x.status,message:m,retryAfter:ra?parseFloat(ra[1]):0})};
+    x.onerror=()=>rej({status:0,message:'인터넷 연결이 끊겼습니다'});x.ontimeout=()=>rej({status:0,message:'응답이 너무 늦습니다'});
+    x.send(fd);
+  });
+}
+const untilVisible=()=>new Promise(r=>{if(!document.hidden)return r();const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r()}};document.addEventListener('visibilitychange',f)});
+const napMs=ms=>new Promise(r=>setTimeout(r,ms));
+async function groqLong(rec,blob,prompt,onPct){
+  const file=new File([blob],rec.fileName||'audio.m4a',{type:blob.type||''});
+  let plan;
+  try{plan=await BTSplit.plan(file,rec.dur||0)}
+  catch(e){
+    if(e.message!=='UNSUPPORTED')throw new Error('파일을 읽지 못했습니다.');
+    const parts=await splitAudio(blob);const out=[];   // 자를 수 없는 형식은 예전 방식으로
+    for(let k=0;k<parts.length;k++){const p=parts[k];const j=await groq(p.blob,'part.wav',prompt,f=>onPct((k+f)/parts.length));(j.segments||[]).forEach(s=>out.push({...s,start:s.start+p.offset,end:s.end+p.offset}))}
+    return out;
+  }
+  const n=plan.parts.length;
+  if(!rec.parts||rec.parts.n!==n)rec.parts={n,d:{}};
+  const prog=plan.parts.map((p,i)=>rec.parts.d[i]?1:0),paint=()=>onPct(prog.reduce((a,b)=>a+b,0)/n);
+  const queue=plan.parts.map((p,i)=>i).filter(i=>!rec.parts.d[i]);let fatal=null,wake=null;paint();
+  try{if('wakeLock'in navigator)wake=await navigator.wakeLock.request('screen')}catch{}
+  const worker=async()=>{
+    while(queue.length&&!fatal){
+      const i=queue.shift(),part=plan.parts[i];let tries=0;
+      for(;;){
+        if(fatal)return;await untilVisible();
+        try{
+          const j=await groqPart(part.blob(),part.name,prompt,f=>{prog[i]=f;paint()});
+          let segs=(j.segments||[]).map(g=>({start:+(g.start+part.t0).toFixed(2),end:+(g.end+part.t0).toFixed(2),text:String(g.text||'').trim(),no_speech_prob:g.no_speech_prob||0,avg_logprob:g.avg_logprob||0}));
+          if(!segs.length&&j.text&&j.text.trim())segs=[{start:part.t0,end:part.t0+part.dur,text:j.text.trim()}];
+          rec.parts.d[i]=segs;prog[i]=1;paint();await put('records',rec);break;
+        }catch(e){
+          if(e.status===401){fatal=new Error('Groq 키가 올바르지 않습니다. 설정에서 확인하세요.');return}
+          if(e.status===429){
+            let w=e.retryAfter;if(!w){const m=/try again in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i.exec(e.message||'');w=m&&(m[1]||m[2]||m[3])?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):30}
+            w=Math.min(w+2,3700);const until=Date.now()+w*1000;prog[i]=0;
+            while(Date.now()<until&&!fatal){const left=Math.ceil((until-Date.now())/1000);$('#heroHint').textContent='Groq 사용 한도 대기 중 · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 뒤 이어서';await napMs(1000)}
+            continue}
+          if(e.status===413||e.status===400){fatal=new Error('Groq가 이 파일을 읽지 못했습니다. ('+e.status+') '+String(e.message||'').slice(0,120));return}
+          prog[i]=0;paint();
+          if(document.hidden||!navigator.onLine){await untilVisible();await napMs(1500);continue}
+          if(++tries<4){await napMs([2000,5000,12000][tries-1]);continue}
+          fatal=new Error('글로 바꾸다 멈췄습니다. 다시 시도를 누르면 안 된 부분만 이어서 합니다. ('+(e.status||'연결')+')');return;
+        }
+      }
+    }
+  };
+  await Promise.all([worker(),worker(),worker()]);
+  try{wake&&wake.release()}catch{}
+  if(fatal){await put('records',rec);throw fatal}
+  // 겹쳐 받은 조각 잇기: 앞 조각은 자기 구간 끝까지, 뒤 조각은 앞 조각이 끝난 말 다음부터
+  const out=[];
+  for(let i=0;i<n;i++){
+    const p=plan.parts[i],ce=i===n-1||p.ce==null?Infinity:p.ce,prevEnd=out.length?out[out.length-1].end:-1;
+    for(const g of rec.parts.d[i]){
+      if(g.start>=ce)continue;
+      if(i>0){if(g.end<=prevEnd+0.5)continue;if(g.start<prevEnd-0.5&&(g.end-prevEnd)<(prevEnd-g.start))continue}
+      out.push(g);
+    }
+  }
+  return out;
+}
+
 /* ---------- 전사 (Gemini, 키 없음) ---------- */
 const GEM_INLINE=14*1024*1024,GEM_PIECE=300;
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(new Error('파일을 읽지 못했습니다.'));r.readAsDataURL(blob)});
@@ -721,7 +797,7 @@ function drawProg(){
 }
 /* 말의 양: 소리 크기(먼저) → 글자 수(정확) */
 async function soundEnvelope(blob){
-  if(blob.size>45*1024*1024)return null;
+  if(blob.size>12*1024*1024)return null;
   try{const ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:8000});const buf=await ctx.decodeAudioData(await blob.arrayBuffer());ctx.close();
     const d=buf.getChannelData(0),n=d.length,step=Math.floor(n/NT)||1,out=[];
     let all=0;for(let i=0;i<n;i+=97)all+=Math.abs(d[i]);const floor=all/(n/97)*0.6;
@@ -823,20 +899,14 @@ async function runQueue(){
           soundEnvelope(blob).then(env=>{if(env&&PROG&&PROG.id===rec.id&&!PROG.textShape)setHeights(env)});
           const prompt=rec.name?`${rec.name}님과의 통화입니다.`:'';
           const est=Math.max(4,(rec.dur||120)/120);
-          let segs=[];const eng=engine();
+          let segs=[];const eng=S.groqKey?'groq':engine();
           if(eng==='gemini'){
             setPct(3);segs=await gemSTT(rec,blob,prompt,f=>setPct(3+f*51));
-          }else if(blob.size<=GROQ_LIMIT){
-            const j=await groq(blob,rec.fileName||'audio.m4a',prompt,(f,up)=>{setPct(f*25);if(up)startCreep(25,54,est)});
-            segs=j.segments||[{start:0,end:j.duration||0,text:j.text}];if(!rec.dur&&j.duration)rec.dur=j.duration;
           }else{
-            const parts=await splitAudio(blob);
-            for(let k=0;k<parts.length;k++){const p=parts[k];
-              const j=await groq(p.blob,'part.wav',prompt,f=>{stopCreep();setPct(((k+f)/parts.length)*54)});
-              (j.segments||[]).forEach(s=>segs.push({...s,start:s.start+p.offset,end:s.end+p.offset}))}
+            segs=await groqLong(rec,blob,prompt,f=>{stopCreep();setPct(f*54)});
           }
           stopCreep();setPct(55);
-          rec.segments=cleanSegs(segs);rec.text=rec.segments.map(s=>s.text).join(' ');
+          rec.segments=cleanSegs(segs);delete rec.parts;rec.text=rec.segments.map(s=>s.text).join(' ');
           {const last=rec.segments.length?rec.segments[rec.segments.length-1].end:0;if(last>(rec.dur||0)*1.05)rec.dur=last}
           {const dn=textDensity(rec.segments,rec.dur);if(dn){rec.dens=dn;PROG.textShape=1;setHeights(dn)}}
           if(eng!=='gemini')rec.cost.groq=(rec.dur||0)/3600*0.111;

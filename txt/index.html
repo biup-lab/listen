@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<title>리슨 TXT — 녹음을 글로</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--bg:#FFFFFF;--ink:#1B2433;--sub:#6B7686;--faint:#A3ACBA;--line:#E7ECF3;--point:#8DB4EE;--deep:#2F5FB3;--soft:#EEF4FD;--soft2:#F6F9FE;--warn:#C2410C;--ok:#1F8A5B;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-font-smoothing:antialiased}
+body{font-size:15px;line-height:1.55;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+*{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px 56px}
+.top{display:flex;align-items:center;gap:8px;padding:16px 0 4px}
+.brand{font-size:21px;font-weight:800;letter-spacing:-.04em;display:flex;align-items:center;gap:8px}
+.brand small{font-size:12px;font-weight:700;color:var(--deep);background:var(--soft);border-radius:6px;padding:2px 7px;letter-spacing:0}
+.bars{display:inline-flex;gap:2px;align-items:center;height:18px}.bars i{display:block;width:3px;border-radius:2px;background:var(--deep)}
+.sp{flex:1}
+.ib{width:40px;height:40px;border-radius:12px;border:none;background:transparent;display:grid;place-items:center;color:var(--sub)}
+.ib:active{background:var(--soft)}
+.ib svg{width:22px;height:22px}
+
+.pick{margin-top:14px;border:1.5px dashed var(--point);background:var(--soft2);border-radius:22px;padding:38px 18px 30px;text-align:center;display:block;width:100%}
+.pick.over{background:var(--soft);border-style:solid}
+.pick .ic{width:60px;height:60px;border-radius:20px;background:var(--deep);color:#fff;display:grid;place-items:center;margin:0 auto 14px}
+.pick .ic svg{width:28px;height:28px}
+.pick b{display:block;font-size:18px;font-weight:800;letter-spacing:-.03em}
+.pick span{display:block;margin-top:4px;font-size:13px;color:var(--sub)}
+
+.card{margin-top:14px;border:1px solid var(--line);border-radius:18px;padding:18px}
+.card h2{margin:0 0 4px;font-size:16px;font-weight:800;letter-spacing:-.02em}
+.card p{margin:0;color:var(--sub);font-size:13.5px}
+.row{display:flex;gap:8px;margin-top:12px}
+.in{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;font-size:14px}
+.btn{border:none;border-radius:12px;padding:11px 16px;font-weight:700;background:var(--deep);color:#fff;white-space:nowrap}
+.btn:active{opacity:.8}
+.btn.ghost{background:var(--soft);color:var(--deep)}
+.btn.line{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn[disabled]{opacity:.45}
+.steps{margin:12px 0 0;padding:0 0 0 18px;font-size:13.5px;color:var(--sub)}
+.steps a{color:var(--deep);font-weight:700}
+.msg{margin-top:10px;font-size:13px}
+.msg.bad{color:var(--warn)}.msg.good{color:var(--ok)}
+
+.fname{font-weight:800;font-size:16px;letter-spacing:-.02em;word-break:break-all}
+.meta{font-size:13px;color:var(--sub);margin-top:2px}
+.bar{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;margin-top:16px}
+.bar i{display:block;height:100%;width:0;background:var(--deep);border-radius:999px;transition:width .35s ease}
+.stat{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:14px;font-weight:700}
+.stat em{font-style:normal;color:var(--sub);font-weight:600;font-variant-numeric:tabular-nums}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px}
+.dots i{width:22px;height:8px;border-radius:4px;background:var(--line)}
+.dots i.up{background:var(--point)}.dots i.tx{background:var(--point);animation:pulse 1s ease-in-out infinite alternate}
+.dots i.ok{background:var(--deep)}.dots i.wait{background:#F5C98A}.dots i.fail{background:var(--warn)}
+@keyframes pulse{from{opacity:.45}to{opacity:1}}
+.hint{margin-top:14px;font-size:12.5px;color:var(--faint)}
+.err{margin-top:14px;padding:12px 14px;border-radius:12px;background:#FFF4EE;color:var(--warn);font-size:13.5px}
+.err small{display:block;margin-top:4px;color:#9A5B3C;word-break:break-all}
+
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.acts .btn{flex:1 1 auto}
+.tog{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13.5px;color:var(--sub)}
+.tog input{width:18px;height:18px;accent-color:var(--deep)}
+.out{margin-top:14px;border-top:1px solid var(--line);padding-top:16px;white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.75;user-select:text;-webkit-user-select:text}
+
+.sec{margin:26px 2px 8px;font-size:13px;font-weight:700;color:var(--sub)}
+.rec{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;margin-top:8px}
+.rec:active{background:var(--soft2)}
+.rec b{display:block;font-size:14.5px;font-weight:700;word-break:break-all}
+.rec span{display:block;font-size:12.5px;color:var(--sub)}
+.rec svg{width:18px;height:18px;color:var(--faint);flex:none}
+.set label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+.set select{width:100%}
+.ver{margin:30px 0 0;text-align:center;font-size:11px;color:var(--faint)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><span class="bars"><i style="height:8px"></i><i style="height:16px"></i><i style="height:11px"></i><i style="height:18px"></i><i style="height:7px"></i></span>리슨 <small>TXT</small></div>
+    <div class="sp"></div>
+    <button class="ib" id="bSet" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+
+  <!-- 키 넣기 (처음 한 번) -->
+  <div class="card" id="vKey" hidden>
+    <h2>처음 한 번만, 열쇠 넣기</h2>
+    <p>받아쓰기 엔진(Groq)을 쓰려면 열쇠가 필요합니다. 한 번 넣으면 이 폰에 저장됩니다.</p>
+    <ol class="steps">
+      <li><a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> 열기 (구글 로그인)</li>
+      <li>Create API Key 누르고 나온 글자(gsk_...) 복사</li>
+      <li>아래 칸에 붙여넣고 저장</li>
+    </ol>
+    <div class="row"><input class="in" id="iKey" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="bKey">저장</button></div>
+    <div class="msg" id="mKey"></div>
+  </div>
+
+  <!-- 파일 고르기 -->
+  <div id="vPick" hidden>
+    <button class="pick" id="bPick">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
+      <b>녹음 파일 고르기</b>
+      <span>1시간 넘는 미팅 녹음도 됩니다 · m4a mp3 wav mp4</span>
+    </button>
+    <input type="file" id="iFile" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.mp4,.3gp,.aac,.ogg,.amr" hidden>
+    <div id="recentBox"></div>
+  </div>
+
+  <!-- 진행 -->
+  <div class="card" id="vRun" hidden>
+    <div class="fname" id="rName"></div>
+    <div class="meta" id="rMeta"></div>
+    <div class="bar"><i id="rBar"></i></div>
+    <div class="stat"><span id="rStat">준비 중</span><em id="rTime">0:00</em></div>
+    <div class="dots" id="rDots"></div>
+    <div class="err" id="rErr" hidden></div>
+    <div class="acts" id="rActs" hidden><button class="btn" id="bRetry">다시 시도</button><button class="btn line" id="bCancel">그만두기</button></div>
+    <div class="hint" id="rHint">끝날 때까지 이 화면을 켜 두세요. 잠깐 다른 앱에 다녀와도 받은 데부터 이어집니다.</div>
+  </div>
+
+  <!-- 결과 -->
+  <div class="card" id="vDone" hidden>
+    <div class="fname" id="dName"></div>
+    <div class="meta" id="dMeta"></div>
+    <div class="acts">
+      <button class="btn" id="bTxt">TXT 다운로드</button>
+      <button class="btn ghost" id="bCopy">전체 복사</button>
+      <button class="btn line" id="bNew">새 파일</button>
+    </div>
+    <label class="tog"><input type="checkbox" id="cTime"> 시간 표시</label>
+    <div class="out" id="dOut"></div>
+  </div>
+
+  <!-- 설정 -->
+  <div class="card set" id="vSet" hidden>
+    <h2>설정</h2>
+    <label for="sKey">Groq 열쇠</label>
+    <div class="row" style="margin-top:0"><input class="in" id="sKey" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="bSKey">저장</button></div>
+    <div class="msg" id="mSKey"></div>
+    <label for="sModel">받아쓰기 방식</label>
+    <select class="in" id="sModel"><option value="whisper-large-v3">정확하게 (기본)</option><option value="whisper-large-v3-turbo">빠르게</option></select>
+    <label for="sLang">언어</label>
+    <select class="in" id="sLang"><option value="ko">한국어</option><option value="">자동 감지</option><option value="en">영어</option><option value="ja">일본어</option></select>
+    <div class="acts"><button class="btn ghost" id="bLog">문제 기록 복사</button><button class="btn line" id="bSetClose">닫기</button></div>
+    <div class="msg" id="mLog"></div>
+  </div>
+
+  <p class="ver">리슨 TXT · <span id="ver"></span></p>
+</div>
+
+<script src="split.js"></script>
+<script>
+'use strict';
+const VER='1226-1';
+const API='https://api.groq.com/openai/v1';
+const $=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+
+/* ---------- 설정 ---------- */
+const S=Object.assign({key:'',model:'whisper-large-v3',lang:'ko',time:true},ls.get('bt-set',{}));
+if(!S.key){const old=ls.get('listen-set',{});if(old&&old.groqKey)S.key=String(old.groqKey).trim()} // 예전 리슨에 넣어 둔 열쇠가 있으면 그대로 쓴다
+const saveSet=()=>ls.set('bt-set',S);
+
+/* ---------- 문제 기록 ---------- */
+const LOG=[];
+function log(...a){const t=new Date().toTimeString().slice(0,8);LOG.push(t+' '+a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' '));if(LOG.length>300)LOG.shift()}
+addEventListener('error',e=>log('JS오류',e.message,(e.filename||'').split('/').pop()+':'+e.lineno));
+addEventListener('unhandledrejection',e=>log('JS오류(약속)',String(e.reason&&e.reason.message||e.reason)));
+
+/* ---------- 화면 전환 ---------- */
+const VIEWS=['vKey','vPick','vRun','vDone','vSet'];let lastView='vPick';
+function show(v){if(v!=='vSet')lastView=v;VIEWS.forEach(x=>$(x).hidden=x!==v);scrollTo(0,0)}
+const fmtT=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(c).padStart(2,'0')};
+const fmtDur=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h+'시간 '+m+'분':m?m+'분':s+'초'};
+const fmtMB=b=>(b/1048576).toFixed(b<10485760?1:0)+'MB';
+
+/* ---------- 열쇠 ---------- */
+async function checkKey(key){
+  try{const r=await fetch(API+'/models',{headers:{Authorization:'Bearer '+key}});log('열쇠 확인',r.status);if(r.status===401)return'bad';return r.ok?'ok':'unknown'}
+  catch(e){log('열쇠 확인 실패',e.message);return'unknown'}
+}
+async function saveKey(inp,msg,after){
+  const key=inp.value.trim();
+  if(!/^gsk_[A-Za-z0-9]{20,}$/.test(key)){msg.className='msg bad';msg.textContent='gsk_ 로 시작하는 열쇠를 통째로 붙여넣어 주세요.';return}
+  msg.className='msg';msg.textContent='확인 중…';
+  const r=await checkKey(key);
+  if(r==='bad'){msg.className='msg bad';msg.textContent='이 열쇠는 Groq에서 받아주지 않습니다. 다시 복사해 주세요.';return}
+  S.key=key;saveSet();msg.className='msg good';msg.textContent=r==='ok'?'저장했습니다. 연결 확인됨.':'저장했습니다. (연결 확인은 못 했습니다)';
+  if(after)setTimeout(after,600);
+}
+$('bKey').onclick=()=>saveKey($('iKey'),$('mKey'),()=>show('vPick'));
+$('bSKey').onclick=()=>saveKey($('sKey'),$('mSKey'));
+
+/* ---------- 받아쓰기 한 조각 ---------- */
+function sendPart(blob,name,onUp){
+  return new Promise((res,rej)=>{
+    const fd=new FormData();fd.append('file',blob,name);fd.append('model',S.model);if(S.lang)fd.append('language',S.lang);
+    fd.append('response_format','verbose_json');fd.append('temperature','0');
+    const x=new XMLHttpRequest();x.open('POST',API+'/audio/transcriptions');x.setRequestHeader('Authorization','Bearer '+S.key);x.timeout=300000;
+    x.upload.onprogress=e=>{if(e.lengthComputable)onUp(e.loaded/e.total)};
+    x.upload.onload=()=>onUp(1);
+    x.onload=()=>{
+      let j=null;try{j=JSON.parse(x.responseText)}catch{}
+      if(x.status>=200&&x.status<300&&j)return res(j);
+      const m=(j&&j.error&&(j.error.message||j.error.code))||x.responseText.slice(0,200)||'';
+      const ra=/^retry-after:\s*([\d.]+)/im.exec(x.getAllResponseHeaders()||'');
+      rej({status:x.status,message:String(m),retryAfter:ra?parseFloat(ra[1]):0});
+    };
+    x.onerror=()=>rej({status:0,message:'인터넷 연결이 끊겼습니다'});
+    x.ontimeout=()=>rej({status:0,message:'응답이 너무 늦습니다'});
+    x.onabort=()=>rej({status:-1,message:'취소'});
+    const set=cur.xhrs;set.add(x);x.addEventListener('loadend',()=>set.delete(x));
+    x.send(fd);
+  });
+}
+function waitSec(e){ // 한도에 걸렸을 때 얼마나 기다릴지
+  if(e.retryAfter>0)return e.retryAfter;
+  const m=/try again in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i.exec(e.message||'');
+  if(m&&(m[1]||m[2]||m[3]))return(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0);
+  return 30;
+}
+const sleep=(ms,tok)=>new Promise(r=>{const t=setInterval(()=>{if(Date.now()>=end||tok.dead){clearInterval(t);r()}},250);const end=Date.now()+ms});
+const untilVisible=()=>new Promise(r=>{if(!document.hidden)return r();const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r()}};document.addEventListener('visibilitychange',f)});
+
+/* ---------- 작업 ---------- */
+let cur=null; // 진행 중인 작업
+const fpOf=f=>[f.name,f.size,f.lastModified].join('|');
+function loadJob(fp,n){const all=ls.get('bt-jobs',{});const j=all[fp];return j&&j.n===n&&j.model===S.model&&j.lang===S.lang?j:{n,model:S.model,lang:S.lang,done:{},ts:Date.now()}}
+function saveJob(fp,job){const all=ls.get('bt-jobs',{});job.ts=Date.now();all[fp]=job;const keys=Object.keys(all).sort((a,b)=>all[b].ts-all[a].ts);keys.slice(3).forEach(k=>delete all[k]);if(!ls.set('bt-jobs',all)){const one={};one[fp]=job;ls.set('bt-jobs',one)}}
+function dropJob(fp){const all=ls.get('bt-jobs',{});delete all[fp];ls.set('bt-jobs',all)}
+
+function audioDuration(file){return new Promise(r=>{let done=false;const a=document.createElement('audio');const url=URL.createObjectURL(file);const fin=v=>{if(done)return;done=true;URL.revokeObjectURL(url);r(v)};a.preload='metadata';a.onloadedmetadata=()=>fin(isFinite(a.duration)?a.duration:0);a.onerror=()=>fin(0);setTimeout(()=>fin(0),4000);a.src=url})}
+
+let wake=null;
+async function wakeOn(){try{if('wakeLock'in navigator&&!document.hidden)wake=await navigator.wakeLock.request('screen')}catch{}}
+function wakeOff(){try{wake&&wake.release()}catch{}wake=null}
+document.addEventListener('visibilitychange',()=>{if(cur&&cur.running&&!document.hidden)wakeOn();if(cur)log(document.hidden?'화면 나감':'화면 돌아옴')});
+addEventListener('beforeunload',e=>{if(cur&&cur.running){e.preventDefault();e.returnValue=''}});
+
+function paint(){
+  if(!cur)return;const c=cur;
+  let p=0;c.st.forEach(s=>{p+=s.state==='ok'?1:s.state==='tx'?.75:s.state==='up'?.7*s.up:0});
+  $('rBar').style.width=(c.st.length?p/c.st.length*100:0).toFixed(1)+'%';
+  const ok=c.st.filter(s=>s.state==='ok').length,wait=c.st.find(s=>s.state==='wait'),fail=c.st.filter(s=>s.state==='fail').length;
+  $('rDots').innerHTML=c.st.map(s=>'<i class="'+(s.state||'')+'"></i>').join('');
+  if(c.phase==='plan')$('rStat').textContent='파일 살펴보는 중';
+  else if(wait&&c.st.every(s=>s.state==='ok'||s.state==='wait'||s.state==='fail'||!s.state))$('rStat').textContent='무료 사용 한도 대기 중 · '+fmtT(Math.max(0,(wait.until-Date.now())/1000))+' 뒤 이어서';
+  else if(c.running)$('rStat').textContent='받아쓰는 중 · '+ok+' / '+c.st.length+' 조각';
+  else if(fail)$('rStat').textContent=fail+'조각이 안 됐습니다';
+  $('rTime').textContent=fmtT((Date.now()-c.t0)/1000);
+}
+setInterval(()=>{if(cur&&cur.running)paint()},500);
+
+async function start(file){
+  if(cur&&cur.running)return;
+  if(!S.key){show('vKey');return}
+  cur={file,fp:fpOf(file),st:[],xhrs:new Set(),running:true,phase:'plan',t0:Date.now(),tok:{dead:false}};
+  $('rName').textContent=file.name;$('rMeta').textContent=fmtMB(file.size);$('rErr').hidden=true;$('rActs').hidden=true;$('rHint').hidden=false;$('rDots').innerHTML='';$('rBar').style.width='0';
+  show('vRun');paint();wakeOn();
+  log('시작',file.name,fmtMB(file.size),file.type||'-','v'+VER,S.model);
+  try{
+    const hint=/\.mp3$/i.test(file.name)||file.type==='audio/mpeg'?await audioDuration(file):0;
+    cur.plan=await BTSplit.plan(file,hint);
+  }catch(e){
+    log('자르기 실패',e.message,e.detail||'');cur.running=false;wakeOff();
+    return fail(e.message==='UNSUPPORTED'?'이 파일 형식(.'+(e.ext||'?')+')은 24MB까지만 됩니다. m4a나 mp3로 녹음한 파일을 올려 주세요.':'파일을 읽지 못했습니다.',e.message+' '+(e.detail||''),false);
+  }
+  const pl=cur.plan;log('조각',pl.kind,pl.parts.length+'개',fmtDur(pl.duration),pl.note||'');
+  $('rMeta').textContent=(pl.duration?fmtDur(pl.duration)+' · ':'')+fmtMB(file.size);
+  cur.job=loadJob(cur.fp,pl.parts.length);
+  cur.st=pl.parts.map((p,i)=>({state:cur.job.done[i]?'ok':'',up:0,tries:0}));
+  const already=cur.st.filter(s=>s.state==='ok').length;if(already)log('이어서',already+'조각은 이미 받음');
+  cur.phase='run';await pump();
+}
+
+async function pump(){
+  const c=cur;c.running=true;c.fatal=null;$('rErr').hidden=true;$('rActs').hidden=true;$('rHint').hidden=false;wakeOn();paint();
+  const queue=c.st.map((s,i)=>i).filter(i=>c.st[i].state!=='ok');queue.forEach(i=>{c.st[i].state='';c.st[i].tries=0});
+  const worker=async()=>{
+    while(queue.length&&!c.fatal&&!c.tok.dead){
+      const i=queue.shift(),s=c.st[i],part=c.plan.parts[i];
+      for(;;){
+        if(c.fatal||c.tok.dead)return;
+        await untilVisible();
+        try{
+          s.state='up';s.up=0;paint();
+          const blob=part.blob();
+          const t=Date.now();
+          const j=await sendPart(blob,part.name,f=>{s.up=f;if(f>=1&&s.state==='up')s.state='tx';paint()});
+          const segs=clean((j.segments||[]).map(g=>[+(g.start+part.t0).toFixed(2),+(g.end+part.t0).toFixed(2),String(g.text||'').trim(),g.no_speech_prob||0]));
+          if(!segs.length&&j.text&&j.text.trim())segs.push([part.t0,part.t0+part.dur,j.text.trim()]);
+          c.job.done[i]={segs};saveJob(c.fp,c.job);s.state='ok';paint();
+          log('조각'+(i+1)+' 완료',fmtMB(blob.size),((Date.now()-t)/1000).toFixed(1)+'초',segs.length+'문장');
+          break;
+        }catch(e){
+          if(e.status===-1)return;
+          log('조각'+(i+1)+' 오류',e.status,e.message);
+          if(e.status===401){c.fatal={msg:'Groq 열쇠가 맞지 않습니다. 설정(톱니바퀴)에서 열쇠를 다시 넣어 주세요.',raw:e.message};s.state='fail';return}
+          if(e.status===429){const w=Math.min(waitSec(e)+2,3700);s.state='wait';s.until=Date.now()+w*1000;paint();await sleep(w*1000,c.tok);continue}
+          if(e.status===413||e.status===400){c.fatal={msg:e.status===413?'조각이 너무 크다고 합니다.':'Groq가 이 파일을 읽지 못했습니다.',raw:e.status+' '+e.message};s.state='fail';return}
+          if(document.hidden||!navigator.onLine){s.state='';paint();await untilVisible();await sleep(1500,c.tok);continue} // 화면이 꺼져서 끊긴 건 횟수로 세지 않는다
+          if(++s.tries<4){s.state='';paint();await sleep([2000,5000,12000][s.tries-1],c.tok);continue}
+          s.state='fail';s.err=(e.status||'')+' '+e.message;paint();break;
+        }
+      }
+    }
+  };
+  await Promise.all([worker(),worker(),worker()]);
+  if(c!==cur||c.tok.dead)return;
+  c.running=false;wakeOff();paint();
+  if(c.fatal){c.xhrs.forEach(x=>x.abort());return fail(c.fatal.msg,c.fatal.raw,true)}
+  const bad=c.st.filter(s=>s.state!=='ok');
+  if(bad.length)return fail(bad.length+'조각을 받지 못했습니다. 받은 조각은 그대로 두고, 안 된 조각만 다시 합니다.',(c.st.find(s=>s.err)||{}).err||'',true);
+  finish();
+}
+function fail(msg,raw,canRetry){
+  $('rErr').hidden=false;$('rErr').innerHTML='';$('rErr').append(msg);if(raw&&raw.trim()){const sm=document.createElement('small');sm.textContent=raw.trim();$('rErr').append(sm)}
+  $('rActs').hidden=false;$('bRetry').hidden=!canRetry;$('rHint').hidden=true;$('rStat').textContent='멈췄습니다';
+}
+$('bRetry').onclick=()=>{if(cur&&!cur.running&&cur.plan)pump()};
+$('bCancel').onclick=()=>{if(cur){cur.tok.dead=true;cur.xhrs.forEach(x=>x.abort());cur.running=false}cur=null;wakeOff();home()};
+// 다른 앱에 다녀오거나 인터넷이 돌아오면 안 된 조각을 알아서 다시 한다
+const autoRetry=()=>{if(cur&&!cur.running&&cur.plan&&!cur.fatal&&!document.hidden&&navigator.onLine&&cur.st.some(s=>s.state==='fail')&&!cur.auto){cur.auto=1;log('자동 다시 시도');pump()}};
+document.addEventListener('visibilitychange',autoRetry);addEventListener('online',autoRetry);
+
+/* ---------- 글 다듬기 ---------- */
+function clean(segs){
+  const out=[];let rep=0;
+  for(const g of segs){
+    if(!g[2])continue;
+    if(g[3]>0.9)continue; // 말소리가 없는 구간
+    const prev=out[out.length-1];
+    if(prev&&prev[2]===g[2]){if(++rep>=2)continue}else rep=0; // 같은 문장이 계속 되풀이되면 버린다
+    out.push([g[0],g[1],g[2]]);
+  }
+  return out;
+}
+function paragraphs(segs){
+  const ps=[];let curP=null;
+  for(const g of segs){
+    const gap=curP?g[0]-curP.end:0;
+    if(!curP||(curP.text.length>180&&(gap>1.2||/[.?!다요죠]$/.test(curP.text)))||curP.text.length>420||gap>4){curP={t:g[0],end:g[1],text:g[2]};ps.push(curP)}
+    else{curP.text+=' '+g[2];curP.end=g[1]}
+  }
+  return ps.map(p=>[Math.floor(p.t),p.text]);
+}
+const stamp=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return'['+(h?h+':':'')+String(m).padStart(2,'0')+':'+String(c).padStart(2,'0')+']'};
+const render=(ps,time)=>ps.map(p=>(time?stamp(p[0])+' ':'')+p[1]).join('\n\n');
+
+/* ---------- 끝 ---------- */
+let shown=null;
+function finish(){
+  const c=cur;const segs=[];for(let i=0;i<c.st.length;i++)segs.push(...c.job.done[i].segs);
+  segs.sort((a,b)=>a[0]-b[0]);
+  const rec={name:c.file.name,ts:Date.now(),dur:c.plan.duration||(segs.length?segs[segs.length-1][1]:0),ps:paragraphs(segs),took:Math.round((Date.now()-c.t0)/1000)};
+  log('전체 완료',rec.took+'초',rec.ps.length+'문단');
+  const list=ls.get('bt-recent',[]).filter(r=>!(r.name===rec.name&&Math.abs(r.dur-rec.dur)<1));list.unshift(rec);
+  let keep=list.slice(0,8);while(keep.length>1&&!ls.set('bt-recent',keep))keep=keep.slice(0,-1);
+  if(keep.length===1)ls.set('bt-recent',keep);
+  dropJob(c.fp);cur=null;openRec(rec);
+}
+function openRec(rec){
+  shown=rec;$('dName').textContent=rec.name;
+  const chars=rec.ps.reduce((n,p)=>n+p[1].length,0);
+  $('dMeta').textContent=[rec.dur?fmtDur(rec.dur):'',chars.toLocaleString()+'자',rec.took?fmtT(rec.took)+' 걸림':''].filter(Boolean).join(' · ');
+  $('cTime').checked=!!S.time;$('dOut').textContent=rec.ps.length?render(rec.ps,S.time):'(말소리를 찾지 못했습니다)';
+  show('vDone');
+}
+$('cTime').onchange=e=>{S.time=e.target.checked;saveSet();if(shown)$('dOut').textContent=render(shown.ps,S.time)};
+const baseName=n=>n.replace(/\.[A-Za-z0-9]{1,5}$/,'');
+$('bTxt').onclick=()=>{
+  if(!shown)return;
+  const head=shown.name+'\n'+new Date(shown.ts).toLocaleString('ko-KR')+(shown.dur?' · '+fmtDur(shown.dur):'')+'\n\n';
+  const url=URL.createObjectURL(new Blob([head+render(shown.ps,S.time)+'\n'],{type:'text/plain;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download=baseName(shown.name)+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+$('bCopy').onclick=async()=>{
+  if(!shown)return;const t=render(shown.ps,S.time);let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch{try{const ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch{}}
+  $('bCopy').textContent=ok?'복사했습니다':'복사 실패';setTimeout(()=>$('bCopy').textContent='전체 복사',1600);
+};
+$('bNew').onclick=()=>home();
+
+/* ---------- 첫 화면 ---------- */
+function home(){
+  if(!S.key){$('iKey').value='';$('mKey').textContent='';return show('vKey')}
+  const list=ls.get('bt-recent',[]);const box=$('recentBox');box.innerHTML='';
+  if(list.length){const h=document.createElement('div');h.className='sec';h.textContent='최근에 받아쓴 파일';box.append(h);
+    list.forEach(r=>{const b=document.createElement('button');b.className='rec';const d=document.createElement('div');d.style.flex='1';d.style.minWidth='0';
+      const n=document.createElement('b');n.textContent=r.name;const m=document.createElement('span');m.textContent=new Date(r.ts).toLocaleDateString('ko-KR',{month:'long',day:'numeric'})+(r.dur?' · '+fmtDur(r.dur):'');
+      d.append(n,m);b.append(d);b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>');
+      b.onclick=()=>openRec(r);box.append(b)})}
+  show('vPick');
+}
+$('bPick').onclick=()=>$('iFile').click();
+$('iFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)start(f)};
+const pk=$('bPick');
+['dragenter','dragover'].forEach(n=>pk.addEventListener(n,e=>{e.preventDefault();pk.classList.add('over')}));
+['dragleave','drop'].forEach(n=>pk.addEventListener(n,e=>{e.preventDefault();pk.classList.remove('over')}));
+pk.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)start(f)});
+
+/* ---------- 설정 ---------- */
+$('bSet').onclick=()=>{if(!$('vSet').hidden)return show(lastView);$('sKey').value=S.key?S.key.slice(0,8)+'…'+S.key.slice(-4):'';$('mSKey').textContent='';$('mLog').textContent='';$('sModel').value=S.model;$('sLang').value=S.lang;show('vSet')};
+$('sKey').onfocus=e=>{if(e.target.value.includes('…'))e.target.value=''};
+$('bSetClose').onclick=()=>{if(lastView==='vKey'||lastView==='vPick')home();else show(lastView)};
+$('sModel').onchange=e=>{S.model=e.target.value;saveSet()};
+$('sLang').onchange=e=>{S.lang=e.target.value;saveSet()};
+$('bLog').onclick=async()=>{
+  const t='리슨 TXT '+VER+'\n'+navigator.userAgent+'\n'+LOG.join('\n');let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch{}
+  $('mLog').className='msg '+(ok?'good':'bad');$('mLog').textContent=ok?'복사했습니다. 클로드에게 붙여넣어 주세요.':'복사하지 못했습니다.';
+};
+
+$('ver').textContent=VER;
+home();
+</script>
+</body>
+</html>

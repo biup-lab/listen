@@ -160,7 +160,7 @@ button{cursor:pointer}
 <script src="split.js"></script>
 <script>
 'use strict';
-const VER='1226-1';
+const VER='1226-2';
 const API='https://api.groq.com/openai/v1';
 const $=id=>document.getElementById(id);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
@@ -234,7 +234,7 @@ const untilVisible=()=>new Promise(r=>{if(!document.hidden)return r();const f=()
 /* ---------- 작업 ---------- */
 let cur=null; // 진행 중인 작업
 const fpOf=f=>[f.name,f.size,f.lastModified].join('|');
-function loadJob(fp,n){const all=ls.get('bt-jobs',{});const j=all[fp];return j&&j.n===n&&j.model===S.model&&j.lang===S.lang?j:{n,model:S.model,lang:S.lang,done:{},ts:Date.now()}}
+function loadJob(fp,n){const all=ls.get('bt-jobs',{});const j=all[fp];return j&&j.v===2&&j.n===n&&j.model===S.model&&j.lang===S.lang?j:{v:2,n,model:S.model,lang:S.lang,done:{},ts:Date.now()}}
 function saveJob(fp,job){const all=ls.get('bt-jobs',{});job.ts=Date.now();all[fp]=job;const keys=Object.keys(all).sort((a,b)=>all[b].ts-all[a].ts);keys.slice(3).forEach(k=>delete all[k]);if(!ls.set('bt-jobs',all)){const one={};one[fp]=job;ls.set('bt-jobs',one)}}
 function dropJob(fp){const all=ls.get('bt-jobs',{});delete all[fp];ls.set('bt-jobs',all)}
 
@@ -344,6 +344,23 @@ function clean(segs){
   }
   return out;
 }
+/* 겹쳐서 받은 조각들을 하나로 잇는다: 앞 조각은 자기 구간 끝까지, 뒤 조각은 앞 조각이 끝난 말 다음부터 */
+function mergeParts(parts,lists){
+  const out=[];
+  for(let i=0;i<parts.length;i++){
+    const p=parts[i],last=i===parts.length-1,ce=last||p.ce==null?Infinity:p.ce;
+    const prevEnd=out.length?out[out.length-1][1]:-1;
+    for(const g of lists[i]){
+      if(g[0]>=ce)continue;                                   // 다음 조각 몫
+      if(i>0){
+        if(g[1]<=prevEnd+0.5)continue;                        // 앞 조각이 이미 받은 말
+        if(g[0]<prevEnd-0.5&&(g[1]-prevEnd)<(prevEnd-g[0]))continue; // 대부분 겹치는 문장
+      }
+      out.push(g);
+    }
+  }
+  return out;
+}
 function paragraphs(segs){
   const ps=[];let curP=null;
   for(const g of segs){
@@ -359,8 +376,7 @@ const render=(ps,time)=>ps.map(p=>(time?stamp(p[0])+' ':'')+p[1]).join('\n\n');
 /* ---------- 끝 ---------- */
 let shown=null;
 function finish(){
-  const c=cur;const segs=[];for(let i=0;i<c.st.length;i++)segs.push(...c.job.done[i].segs);
-  segs.sort((a,b)=>a[0]-b[0]);
+  const c=cur;const segs=mergeParts(c.plan.parts,c.st.map((s,i)=>c.job.done[i].segs));
   const rec={name:c.file.name,ts:Date.now(),dur:c.plan.duration||(segs.length?segs[segs.length-1][1]:0),ps:paragraphs(segs),took:Math.round((Date.now()-c.t0)/1000)};
   log('전체 완료',rec.took+'초',rec.ps.length+'문단');
   const list=ls.get('bt-recent',[]).filter(r=>!(r.name===rec.name&&Math.abs(r.dur-rec.dur)<1));list.unshift(rec);

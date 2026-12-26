@@ -6,6 +6,7 @@
   const MAX_BYTES = 18 * 1024 * 1024; // 조각 최대 크기 (Groq 무료 한도 25MB보다 여유 있게)
   const MAX_SEC = 600;                // 조각 최대 길이 10분
   const WHOLE_LIMIT = 24 * 1024 * 1024;
+  const OVERLAP_SEC = 4;              // 조각끼리 겹치는 길이(한쪽)
 
   const rd = (file, a, b) => file.slice(a, b).arrayBuffer().then(x => new Uint8Array(x));
   const str4 = (u8, o) => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
@@ -102,11 +103,19 @@
     const total = (t0 + ticks) / timescale;
     // 끝에 남은 자투리(15초 미만)는 앞 조각에 붙인다
     if (parts.length > 1 && parts[parts.length - 1].dur < 15) { const last = parts.pop(), prev = parts[parts.length - 1]; prev.b = last.b; prev.dur += last.dur; }
+    // 조각끼리 앞뒤로 몇 초씩 겹치게 한다 (자른 자리에서 단어가 갈리지 않도록)
+    const ovTicks = OVERLAP_SEC * timescale;
+    parts.forEach((p, idx) => {
+      p.cs = p.t0; p.ce = p.t0 + p.dur; let a2 = p.a, b2 = p.b, back = 0, fwd = 0;
+      if (idx > 0) while (a2 > 0 && back < ovTicks) { a2--; back += durs[a2]; }
+      if (idx < parts.length - 1) while (b2 < n && fwd < ovTicks) { fwd += durs[b2]; b2++; }
+      p.a2 = a2; p.b2 = b2; p.at = p.t0 - back / timescale; p.len = p.dur + (back + fwd) / timescale;
+    });
     return {
       kind: 'mp4', duration: total,
       parts: parts.map((p, idx) => ({
-        index: idx, t0: p.t0, dur: p.dur, name: 'part' + (idx + 1) + '.m4a',
-        blob: () => buildM4a(file, stsdRaw, timescale, sizes, durs, offs, p.a, p.b)
+        index: idx, t0: p.at, dur: p.len, cs: p.cs, ce: p.ce, name: 'part' + (idx + 1) + '.m4a',
+        blob: () => buildM4a(file, stsdRaw, timescale, sizes, durs, offs, p.a2, p.b2)
       }))
     };
   }

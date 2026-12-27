@@ -270,7 +270,7 @@ details.raw summary::-webkit-details-marker{display:none}
 <script src="txt/split.js"></script>
 <script>
 /* 화면 맨 아래에 작게 보이는 업데이트 번호: 날짜(월일)-그날 몇 번째. 고칠 때마다 올린다 */
-const APP_VER = "1227-1";
+const APP_VER = "1227-2";
 document.getElementById('appVer').textContent = '리슨 · ' + APP_VER;
 
 /* ---------- storage ---------- */
@@ -625,7 +625,8 @@ async function groqLong(rec,blob,prompt,onPct){
           if(e.status===429){
             let w=e.retryAfter;if(!w){const m=/try again in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i.exec(e.message||'');w=m&&(m[1]||m[2]||m[3])?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):30}
             w=Math.min(w+2,3700);const until=Date.now()+w*1000;prog[i]=0;
-            while(Date.now()<until&&!fatal){const left=Math.ceil((until-Date.now())/1000);$('#heroHint').textContent='Groq 사용 한도 대기 중 · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 뒤 이어서';await napMs(1000)}
+            const lm=/Limit\s+(\d+)/i.exec(e.message||''),tag=' · 열쇠 …'+String(S.groqKey).trim().slice(-4)+(lm?' · 한도 '+lm[1]:'');
+            while(Date.now()<until&&!fatal){const left=Math.ceil((until-Date.now())/1000);$('#heroHint').textContent='Groq 사용 한도 대기 중 · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 뒤 이어서'+tag;await napMs(1000)}
             continue}
           if(e.status===413||e.status===400){fatal=new Error('Groq가 이 파일을 읽지 못했습니다. ('+e.status+') '+String(e.message||'').slice(0,120));return}
           prog[i]=0;paint();
@@ -1120,7 +1121,7 @@ function renderSettings(silent){
         <option value="groq" ${S.ai==='groq'?'selected':''}>Groq + Claude (키 필요)</option>
         <option value="gemini" ${S.ai==='gemini'?'selected':''}>Gemini (키 필요 없음)</option></select>
         <p>Gemini는 키 없이 Firebase 결제로 쓰입니다. Groq+Claude는 아래 두 키가 모두 있어야 합니다.</p></div>
-      <div class="field"><label for="s1">Groq 키</label><input id="s1" type="password" value="${esc(S.groqKey)}" placeholder="gsk_..."></div>
+      <div class="field"><label for="s1">Groq 키</label><input id="s1" type="password" value="${esc(S.groqKey)}" placeholder="gsk_..."><div style="font-size:12px;color:#8a93a3;margin-top:6px">${S.groqKey?'지금 저장된 열쇠 끝 4자리: '+esc(String(S.groqKey).trim().slice(-4)):'저장된 열쇠 없음'}</div></div>
       <div class="field"><label for="s2">Claude 키</label><input id="s2" type="password" value="${esc(S.claudeKey)}" placeholder="sk-ant-..."></div>
       <div class="field"><label for="s5">AI 메모장 주소</label><input id="s5" value="${esc(S.memoUrl)}" placeholder="https://..."></div>
     </details>
